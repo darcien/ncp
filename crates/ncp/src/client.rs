@@ -29,11 +29,11 @@ use std::{
 use rmcp::{
     ClientLifecycleMode, ClientServiceExt, RoleClient,
     model::{
-        CallToolRequest, CallToolRequestParams, CallToolResponse, ClientCapabilities, ClientConfig,
-        ClientRequest, Cursor, GetPromptRequest, GetPromptRequestParams, GetPromptResult,
-        Implementation, InputRequiredResult, JsonObject, ListPromptsRequest,
-        ListResourceTemplatesRequest, ListResourcesRequest, ListToolsRequest,
-        PaginatedRequestParams, Prompt, ReadResourceRequest, ReadResourceRequestParams,
+        CallToolRequest, CallToolRequestParams, CallToolResponse, CallToolResult,
+        ClientCapabilities, ClientConfig, ClientRequest, Cursor, GetPromptRequest,
+        GetPromptRequestParams, GetPromptResult, Implementation, InputRequiredResult, JsonObject,
+        ListPromptsRequest, ListResourceTemplatesRequest, ListResourcesRequest, ListToolsRequest,
+        MetaObject, PaginatedRequestParams, Prompt, ReadResourceRequest, ReadResourceRequestParams,
         ReadResourceResult, Resource, ResourceTemplate, ServerPeerInfo, ServerResult, Tool,
     },
     service::{ClientInitializeError, PeerRequestOptions, RunningService, ServiceError},
@@ -986,7 +986,9 @@ impl Connection {
                 Ok(CallToolResponse::InputRequired(result))
             }
             ServerResult::CreateTaskResult(result) => Ok(CallToolResponse::Task(result)),
-            _ => Err(RequestError::UnexpectedResult),
+            other => contentless_call_tool_result(other)
+                .map(CallToolResponse::Complete)
+                .ok_or(RequestError::UnexpectedResult),
         }
     }
 
@@ -1039,9 +1041,99 @@ impl Connection {
     }
 }
 
+/// Maps a `tools/call` result with no `content` to a complete
+/// [`CallToolResult`] with empty `content`.
+///
+/// The spec makes `content` required. The TypeScript SDK and rmcp accept a
+/// result without it, and `ncp` does the same. The decode gives
+/// `EmptyResult` for `{}`, `TaskAckResult` for a result with only
+/// `resultType` `complete` and `_meta`, and `CustomResult` for a result with
+/// only `_meta`. This mapping is the same as `contentless_call_tool_result`
+/// of rmcp.
+/// `ncp` keeps its own mapping because it sends the request with
+/// `send_cancellable_request`.
+fn contentless_call_tool_result(result: ServerResult) -> Option<CallToolResult> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct MetaOnly {
+        #[serde(rename = "_meta")]
+        meta: MetaObject,
+    }
+
+    let (result_type, meta) = match result {
+        ServerResult::EmptyResult(_) => (None, None),
+        ServerResult::TaskAckResult(ack) => (Some(ack.result_type), ack.meta),
+        ServerResult::CustomResult(custom) => {
+            let MetaOnly { meta } = serde_json::from_value(custom.0).ok()?;
+            (None, Some(meta))
+        }
+        _ => return None,
+    };
+    let mut call_result = CallToolResult::default();
+    call_result.result_type = result_type;
+    call_result.meta = meta;
+    Some(call_result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rmcp::model::ResultType;
+
+    fn decode(json: serde_json::Value) -> ServerResult {
+        serde_json::from_value(json).unwrap()
+    }
+
+    fn meta_a() -> MetaObject {
+        serde_json::from_value(serde_json::json!({"a": 1})).unwrap()
+    }
+
+    #[test]
+    fn empty_tool_result_is_complete_with_no_content() {
+        let result = decode(serde_json::json!({}));
+        assert!(matches!(result, ServerResult::EmptyResult(_)));
+        let call = contentless_call_tool_result(result).unwrap();
+        assert_eq!(call.content, Vec::new());
+        assert_eq!(call.result_type, None);
+        assert_eq!(call.meta, None);
+    }
+
+    #[test]
+    fn meta_only_tool_result_keeps_meta() {
+        let result = decode(serde_json::json!({"_meta": {"a": 1}}));
+        assert!(matches!(result, ServerResult::CustomResult(_)));
+        let call = contentless_call_tool_result(result).unwrap();
+        assert_eq!(call.content, Vec::new());
+        assert_eq!(call.result_type, None);
+        assert_eq!(call.meta, Some(meta_a()));
+    }
+
+    #[test]
+    fn complete_tool_result_with_meta_keeps_type_and_meta() {
+        let result = decode(serde_json::json!({"resultType": "complete", "_meta": {"a": 1}}));
+        assert!(matches!(result, ServerResult::TaskAckResult(_)));
+        let call = contentless_call_tool_result(result).unwrap();
+        assert_eq!(call.content, Vec::new());
+        assert_eq!(call.result_type, Some(ResultType::COMPLETE));
+        assert_eq!(call.meta, Some(meta_a()));
+    }
+
+    #[test]
+    fn complete_tool_result_without_meta_keeps_type() {
+        let result = decode(serde_json::json!({"resultType": "complete"}));
+        assert!(matches!(result, ServerResult::TaskAckResult(_)));
+        let call = contentless_call_tool_result(result).unwrap();
+        assert_eq!(call.content, Vec::new());
+        assert_eq!(call.result_type, Some(ResultType::COMPLETE));
+        assert_eq!(call.meta, None);
+    }
+
+    #[test]
+    fn meta_with_unknown_key_stays_rejected() {
+        let result = decode(serde_json::json!({"_meta": {"a": 1}, "x": 1}));
+        assert!(matches!(result, ServerResult::CustomResult(_)));
+        assert!(contentless_call_tool_result(result).is_none());
+    }
 
     #[test]
     fn error_texts_follow_the_message_rules() {
