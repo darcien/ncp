@@ -1,42 +1,50 @@
 # Compares the `cargo deny list` output of the merge base ($base) and of
 # the head ($head). The keys of the output are "NAME VERSION SOURCE".
+# $base_ncp and $head_ncp hold one "NAME VERSION" line for each direct
+# dependency of ncp.
 #
-# Prints one JSON object: the notice text, the summary text and the crate
-# versions to annotate.
+# Prints one JSON object: the notice text and one item for each crate to
+# report. The script adds a line for each version of the item, with the
+# crates that use it.
 
-# Gives an object that maps each crate name to the list of its versions.
+# Gives an object that maps each crate name to the list of its versions,
+# with the oldest version first.
 def by_name: keys | map(split(" ")) | group_by(.[0])
-  | map({key: .[0][0], value: map(.[1])}) | from_entries;
+  | map({key: .[0][0], value: map(.[1]) | sort_by(split(".") | map(tonumber? // .))}) | from_entries;
 
 def duplicates: map(select(length > 1)) | length;
 
-# Gives the crates that have more versions in $to than in $from. The kind is
-# $none when $from has no version, else $some. A plain version update keeps
-# the count, so it is not in the list.
-def more($from; $to; $none; $some): $to | to_entries | map(
-  (($from[.key] // []) | length) as $n | select(.value | length > $n)
-  | . + {kind: (if $n == 0 then $none else $some end)});
+# Gives the names of the crates that have more versions in $to than in
+# $from. A plain version update keeps the count, so it is not in the list.
+def grown($from; $to): $to | to_entries
+  | map(select((.value | length) > (($from[.key] // []) | length)) | .key);
 
-def versions: if length == 0 then "none" else join(", ") end;
-
-def change($from; $to): if $from == $to then "\($from)" else "\($from) -> \($to)" end;
+# Gives "a", "a and b" or "a, b and c".
+def and_list: if length < 2 then join("") else (.[:-1] | join(", ")) + " and " + .[-1] end;
 
 ($base[0] | by_name) as $b
 | ($head[0] | by_name) as $h
-| more($b; $h; "New crate"; "More versions") as $added
-| more($h; $b; "Removed crate"; "Fewer versions") as $removed
-| "Crates: \(change($b | length; $h | length)) (\(change($b | duplicates; $h | duplicates)) with multiple versions)" as $counts
+| ($b | duplicates) as $before
+| ($h | duplicates) as $after
+| ($base_ncp | split("\n") - [""] | map(split(" "))) as $bd
+| ($head_ncp | split("\n") - [""] | map(split(" "))) as $hd
+| [grown($b; $h)[] as $name | ($b[$name] // []) as $old | $h[$name] as $new
+    | {level: "warning", name: $name, versions: $new, anchor: "lock \(($new - $old)[0])",
+       header: (if $old == [] then "The update adds the crate \($name):"
+         else "The update increases the versions of \($name) from \($old | length) to \($new | length):" end)}] as $up
+# A direct dependency of ncp that moves to a new version, while another
+# crate still uses the old version. The update then keeps the old version.
+| [($bd - $hd)[] as [$name, $old]
+    | ($hd | map(select(.[0] == $name)) | .[0][1]) as $new
+    | select($new != null and (($h[$name] // []) | index($old)) != null)
+    | select(($up | map(.name) | index($name)) == null)
+    | {level: "warning", name: $name, versions: $h[$name], anchor: "manifest",
+       header: "The update keeps \($h[$name] | length) versions of \($name):"}] as $kept
+| [grown($h; $b)[] as $name | $b[$name] as $old | ($h[$name] // []) as $new
+    | {level: "notice", name: $name, versions: $new, anchor: "none",
+       header: (if $new == [] then "The update removes the crate \($name) \($old | and_list)."
+         else "The update decreases the versions of \($name) from \($old | length) to \($new | length):" end)}] as $down
 | {
-    notice: $counts,
-    annotations: [$added[] | .key as $name | .kind as $kind
-      | (.value - ($b[.key] // []))[] | {name: $name, version: ., kind: $kind}],
-    summary: ([
-      "## Crates in the release build", "", $counts, "",
-      if $added + $removed == [] then "No crate added or removed."
-      else
-        "| Change | Crate | Versions before | Versions after |", "|---|---|---|---|",
-        ($added[] | "| \(.kind) | \(.key) | \(($b[.key] // []) | versions) | \(.value | versions) |"),
-        ($removed[] | "| \(.kind) | \(.key) | \(.value | versions) | \(($h[.key] // []) | versions) |")
-      end
-    ] | join("\n"))
+    notice: "Crates with multiple versions: \(if $before == $after then "\($after) (no change)" else "\($before) to \($after)" end)",
+    items: ($up + $kept + $down)
   }

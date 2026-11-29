@@ -1,6 +1,7 @@
 # Reports the crates that a Renovate pull request adds to or removes from
 # the release build. The check fails when the pull request adds a crate or
-# another version of a crate.
+# another version of a crate, or when ncp moves to a new version of a crate
+# and another crate still uses the old version.
 name: crate-changes
 
 # GitHub compares the paths of the full pull request with the merge base.
