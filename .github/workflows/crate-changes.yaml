@@ -1,0 +1,51 @@
+# Reports the crates that a Renovate pull request adds to or removes from
+# the release build. The check fails when the pull request adds a crate or
+# another version of a crate.
+name: crate-changes
+
+# GitHub compares the paths of the full pull request with the merge base.
+# Thus each push starts a run while the pull request changes Cargo.lock,
+# also after a rebase.
+on:
+  pull_request:
+    branches: [main]
+    paths: [Cargo.lock]
+
+permissions: {}
+
+concurrency:
+  group: crate-changes-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  crate-changes:
+    # The job runs the script of the pull request head. Thus it runs only for
+    # Renovate branches of this repository, never for a fork.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && startsWith(github.head_ref, 'renovate/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      MISE_AUTO_INSTALL: "false"
+      MISE_LOCKED: "1"
+    steps:
+      # The annotations give lines of the Cargo.lock of the head, so check out
+      # the head, not the merge commit. git merge-base needs the full history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # cargo-deny and cargo tree need the toolchain of rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          version: 2026.11.8
+          install_args: cargo-deny
+          cache: false
+      - run: .github/scripts/crate-changes.sh "$BASE_SHA" HEAD
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
