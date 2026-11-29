@@ -265,7 +265,7 @@ fn shown_headers(
 
 fn post_outcome(response: &StreamableHttpPostResponse) -> String {
     match response {
-        StreamableHttpPostResponse::Accepted => "202 accepted",
+        StreamableHttpPostResponse::Accepted => "accepted",
         StreamableHttpPostResponse::Json(..) => "JSON response",
         StreamableHttpPostResponse::Sse(..) => "event stream",
         _ => "response",
