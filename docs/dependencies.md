@@ -51,8 +51,8 @@ day. The hook and CI only warn.
 The workflow skips an ID while its issue is open, so keep the ID at the
 start of the title. Close the issue with `Closes #N` in the fix.
 
-Another error fails the run, for example a yanked crate or an unused
-entry in `ignore`. In the log, find `"severity":"error"`.
+Another error fails the run, for example an unused entry in `ignore`. In
+the log, find `"severity":"error"`.
 
 To accept an advisory that has no fix, add its ID to `ignore` in
 `deny.toml`, with the reason and the condition to remove it.

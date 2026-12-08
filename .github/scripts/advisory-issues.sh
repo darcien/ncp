@@ -2,8 +2,8 @@
 # Opens one issue for each new advisory ID of the locked crates. A person
 # closes the issue. While it is open, the script skips its ID.
 #
-# The run fails for each other error, for example a yanked crate, an unused
-# entry in `ignore`, or a check that did not run.
+# The run fails for each other error, for example an unused entry in `ignore`
+# or a check that did not run.
 #
 # Needs GH_TOKEN and GITHUB_REPOSITORY.
 set -euo pipefail
@@ -18,9 +18,9 @@ list_findings() {
 
 # The author filter matches the issues of this script only with the login
 # `github-actions[bot]`.
-list_open_titles() {
+list_open_ids() {
   gh issue list --repo "$GITHUB_REPOSITORY" --author 'github-actions[bot]' \
-    --state open --limit 1000 --json title --jq '.[].title'
+    --state open --limit 1000 --json title --jq '.[].title | sub(":.*"; "")'
 }
 
 # True when there is at least one error and each error is an advisory. A
@@ -39,10 +39,10 @@ cat "$report"
 # Parse the report before the first call to GitHub, so that a bad report
 # stops the run before it changes an issue.
 list_findings > "$findings"
-open="$(list_open_titles)"
+open="$(list_open_ids)"
 while IFS= read -r finding; do
   id="$(jq -r .id <<< "$finding")"
-  grep -q "^$id:" <<< "$open" && continue
+  grep -qxF "$id" <<< "$open" && continue
   gh issue create --repo "$GITHUB_REPOSITORY" \
     --title "$(jq -r .title <<< "$finding")" --body "$(jq -r .body <<< "$finding")"
 done < "$findings"

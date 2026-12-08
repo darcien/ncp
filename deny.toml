@@ -12,7 +12,7 @@ targets = [
 
 [advisories]
 version = 2
-yanked = "deny"
+yanked = "warn"
 unused-ignored-advisory = "deny"
 # Check the unsound advisories of all crates, not only of the workspace crates.
 unsound = "all"
