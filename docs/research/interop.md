@@ -1,6 +1,6 @@
 # Interop tests: first run
 
-Date: 2026-10-10. Design: [interop.md](../design/interop.md). Plan:
+Date: 2026-10-10. Design: [interop.md](https://github.com/darcien/ncp/blob/v0.1.0/docs/design/interop.md). Plan:
 milestone 15.
 
 ## Setup
