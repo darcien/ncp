@@ -17,8 +17,8 @@ importers:
   harness/interop:
     dependencies:
       '@modelcontextprotocol/server-everything':
-        specifier: 2026.8.31
-        version: 2026.8.31
+        specifier: 1.0.0
+        version: 1.0.0
 
 packages:
 
@@ -42,8 +42,8 @@ packages:
       '@cfworker/json-schema':
         optional: true
 
-  '@modelcontextprotocol/server-everything@2026.8.31':
-    resolution: {integrity: sha512-5U3OZh8Xq0Li4nA26l6uNvV9/1suMDuWSn+NjLZIhzinhMY6N3A4DCrxVecBGPf2PsNFKTEv5krxGPRwzxc7jQ==}
+  '@modelcontextprotocol/server-everything@1.0.0':
+    resolution: {integrity: sha512-P5skPTzA76f6FvYxtJMjLmkBVWTga2MqI3xPow7MWrV8sLnviVJ2t63qzm3/UFE0CQLsSUuC6xd3fAsgxcLeBQ==}
     hasBin: true
 
   '@octokit/auth-token@6.0.0':
@@ -565,7 +565,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@modelcontextprotocol/server-everything@2026.8.31':
+  '@modelcontextprotocol/server-everything@1.0.0':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       cors: 2.8.6

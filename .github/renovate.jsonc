@@ -79,6 +79,12 @@
       "allowedVersions": "<0.3"
     },
     {
+      "description": "The interop test falls_back_to_the_legacy_version_and_caches_it needs a server with only the legacy protocol version. From 2.0, the server also speaks 2026-07-28.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@modelcontextprotocol/server-everything"],
+      "allowedVersions": "<2"
+    },
+    {
       "description": "The three crates have exact pins. ncp uses the secret-service version of the store and the keyring-core trait of the store, so the pins move together.",
       "matchManagers": ["cargo"],
       "matchPackageNames": ["keyring-core", "zbus-secret-service-keyring-store", "secret-service"],

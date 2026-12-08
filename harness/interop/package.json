@@ -4,6 +4,6 @@
   "description": "The official MCP everything server at one exact version, for the interop tests of ncp",
   "license": "MIT OR Apache-2.0",
   "dependencies": {
-    "@modelcontextprotocol/server-everything": "2026.8.31"
+    "@modelcontextprotocol/server-everything": "1.0.0"
   }
 }
