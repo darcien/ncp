@@ -1745,6 +1745,12 @@ mod tests {
             r"{mcpServers: {}}",
             r#"{"mcpServers": {"s": {"command": "srv", "n": 0x1F}}}"#,
             r#"{"mcpServers": {"s": {"command": "srv", "n": +1}}}"#,
+            r#"{"mcpServers": {"s": {"command": "srv", "n": .5}}}"#,
+            r#"{"mcpServers": {"s": {"command": "srv", "n": 5.}}}"#,
+            r#"{"mcpServers": {"s": {"command": "srv", "n": NaN}}}"#,
+            r#"{"mcpServers": {"s": {"command": "srv", "n": -Infinity}}}"#,
+            r#"{"mcpServers": {"s": {"command": "\x41"}}}"#,
+            r#"{"mcpServers": {"s": {"command": "\v"}}}"#,
             r#"{"mcpServers": {"a": {"command": "x"} "b": {"command": "y"}}}"#,
         ] {
             assert!(
