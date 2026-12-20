@@ -51,7 +51,7 @@ sha2 = "0.10"
 # a tokio thread does not panic. The call still blocks: run it on a blocking
 # thread. deny.toml refuses the zbus tokio feature.
 [target.'cfg(target_os = "linux")'.dependencies]
-keyring-core = "=1.0.0"
+keyring-core = "=1.1.0"
 zbus-secret-service-keyring-store = { version = "=1.0.1", default-features = false, features = ["rt-async-io-crypto-rust"] }
 # The same version as the store uses. A direct search gives the locked and
 # the unlocked items apart, so that a list of names needs no unlock.
