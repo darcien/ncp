@@ -1,11 +1,11 @@
 # Rust itself is pinned in rust-toolchain.toml (rustup). mise pins the other tools.
 [tools]
-node = "24.22.3"
-cargo-deny = "0.20.2"
-typos = "1.52.2"
+node = "24.24.0"
+cargo-deny = "0.22.3"
+typos = "1.53.0"
 hk = "2.12.0"
-shellcheck = "0.11.0"
-pnpm = "12.21.0"
+shellcheck = "0.12.0"
+pnpm = "12.29.0"
 # The release tools (docs/release.md).
 "cargo:git-cliff" = "2.14.2"
 "cargo:cargo-release" = "1.1.7"
