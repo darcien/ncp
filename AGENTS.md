@@ -109,6 +109,11 @@ waits until the person answers.
 You can commit. Use the git identity of the maintainer. Do not add a
 `Co-Authored-By` line or any other AI attribution.
 
+# Formatting
+
+ - Code comments should be no longer than one line, unless they are required to cover complex unintuitive logic.
+ - Commit messages should similarly be kept as short and to the point as possible, no need to summarize the whole issue.
+
 ## Pull requests
 
 Open PR only when explicitly requested.

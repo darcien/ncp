@@ -53,7 +53,7 @@ These changes need the maintainer to agree first:
 
 ### Defaults
 
-Write Rust like a clean, professional Elixir codebase: simple, functional
+Write code like a clean Elixir codebase: simple, functional
 and explicit.
 
 - **KISS.** Use the simplest design that meets the spec. Do not add
