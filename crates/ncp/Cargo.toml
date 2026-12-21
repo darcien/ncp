@@ -22,7 +22,7 @@ http = "1"
 hyper-util = { version = "0.1", default-features = false, features = ["client-proxy", "client-proxy-system"] }
 # The CPU time for --timings. process-wrap already depends on it.
 nix = { version = "0.31", default-features = false, features = ["fs", "resource", "user"] }
-jsonschema = { version = "0.58.6", default-features = false }
+jsonschema = { version = "0.66.0", default-features = false }
 process-wrap = { version = "10", default-features = false, features = ["tokio1", "process-group", "kill-on-drop"] }
 # system-proxy: the proxy of the macOS system settings, as uv.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "system-proxy"] }
