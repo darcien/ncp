@@ -32,6 +32,8 @@
   "npm": { "lockFileMaintenance": { "enabled": true } },
   // A vulnerability fix ignores the schedule.
   "schedule": ["* 0-3 * * 1"],
+  // Renovate runs about once in this window, so in effect this is per week.
+  "prHourlyLimit": 3,
   // A routine update is a build change. It does not go into the release
   // notes, and it does not make a new version. config:recommended gives
   // the type fix to updates of normal dependencies, so this preset is off.
@@ -49,6 +51,11 @@
     "labels": ["security"]
   },
   "packageRules": [
+    {
+      "description": "Renovate sorts lock file maintenance last, so without this rule prHourlyLimit can stop it each week",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "prPriority": 1
+    },
     {
       "description": "Cargo treats a minor update of a 0.y crate as breaking, so such an update gets its own pull request",
       "matchManagers": ["cargo"],
