@@ -59,6 +59,7 @@ pub struct CertReason(pub String);
 pub fn builder() -> reqwest::ClientBuilder {
     // reqwest with `rustls-no-provider` needs a process-wide crypto provider.
     // A second call finds the provider installed, which is not an error.
+    #[expect(deprecated, reason = "ring has no post-quantum key exchange")]
     let _ = rustls::crypto::ring::default_provider().install_default();
     reqwest::Client::builder()
 }
@@ -324,8 +325,9 @@ fn header(
 ) -> Result<(HeaderName, HeaderValue), HttpError> {
     let header_name = HeaderName::from_bytes(name.as_bytes())
         .map_err(|_| HttpError::HeaderName(name.to_string()))?;
-    let mut header_value =
-        HeaderValue::from_str(value).map_err(|_| HttpError::HeaderValue(name.to_string()))?;
+    // HeaderValue::from_str refuses non-ASCII text.
+    let mut header_value = HeaderValue::from_bytes(value.as_bytes())
+        .map_err(|_| HttpError::HeaderValue(name.to_string()))?;
     header_value.set_sensitive(sensitive);
     Ok((header_name, header_value))
 }
@@ -521,6 +523,14 @@ mod tests {
             "{error}"
         );
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn sends_non_ascii_header_value_as_utf8() {
+        let config = BTreeMap::from([("X-Title".to_string(), expanded("Café", false))]);
+        let headers = headers(&config).unwrap();
+        let value = &headers[&HeaderName::from_static("x-title")];
+        assert_eq!(value.as_bytes(), "Café".as_bytes());
     }
 
     #[test]

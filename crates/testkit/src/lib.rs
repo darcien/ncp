@@ -765,6 +765,7 @@ pub(crate) fn test_tls() -> std::io::Result<tokio_rustls::TlsAcceptor> {
         .map_err(|error| invalid(&error))?;
     let key = PrivateKeyDer::from_pem_file(format!("{dir}/server.key"))
         .map_err(|error| invalid(&error))?;
+    #[expect(deprecated, reason = "the same provider as ncp")]
     let config = rustls::ServerConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
     ))
