@@ -27,7 +27,7 @@ ignore = [
   # The same two crates block the fix. Remove when both use zbus 6.9.0 or later.
   "RUSTSEC-2026-0724",
   # The maintainer of chrono stopped its maintenance and recommends jiff
-  # (chronotope/chrono#1768). rmcp needs chrono, also through oauth2.
+  # (chronotope/chrono#1768). rmcp needs chrono through oauth2.
   # Remove this entry when rmcp does not need chrono.
   "RUSTSEC-2026-0543",
 ]
