@@ -347,9 +347,6 @@ struct Handler {
     /// request. A client SHOULD track active progress tokens (MCP
     /// 2025-11-25, basic/utilities/progress).
     active: Arc<AtomicBool>,
-    /// True after `ncp` refused a question of a server, because it has no
-    /// one to ask.
-    refused: Arc<AtomicBool>,
 }
 
 /// Marks a request as active until the drop of the value, at each exit.
@@ -375,7 +372,6 @@ impl Handler {
             progress: launch.progress.clone(),
             elicitor: launch.elicitor.cloned(),
             active: Arc::default(),
-            refused: Arc::default(),
         }
     }
 }
@@ -410,7 +406,6 @@ impl rmcp::ClientHandler for Handler {
         let Some(elicitor) = &self.elicitor else {
             // MCP 2025-11-25, client/elicitation: a request for a mode that
             // the client did not declare gets "Invalid params".
-            self.refused.store(true, Ordering::SeqCst);
             return Err(rmcp::ErrorData::invalid_params(
                 "ncp declared no elicitation, because it has no terminal",
                 None,
@@ -428,7 +423,6 @@ pub struct Connection {
     version: ProtocolVersion,
     process: Option<stdio::Process>,
     authorized: bool,
-    refused: Arc<AtomicBool>,
     notes: http::ConnectNotes,
 }
 
@@ -527,7 +521,6 @@ async fn handshake(
     deadline: Instant,
 ) -> Result<Connection, ConnectError> {
     let info = Handler::new(launch, info);
-    let refused = info.refused.clone();
     let failed = |source| ConnectError::Handshake {
         phase,
         source: Box::new(source),
@@ -623,7 +616,6 @@ async fn handshake(
         version,
         process,
         authorized: launch.authorized.is_some(),
-        refused,
         notes: launch.notes.clone(),
     })
 }
@@ -773,12 +765,6 @@ impl Connection {
     #[must_use]
     pub fn oauth_stop(&self) -> Option<crate::oauth::address::SafetyStop> {
         self.notes.get().oauth_stop
-    }
-
-    /// `ncp` refuses a question of a server when it has no one to ask.
-    #[must_use]
-    pub fn refused_a_question(&self) -> bool {
-        self.refused.load(Ordering::SeqCst)
     }
 
     #[must_use]

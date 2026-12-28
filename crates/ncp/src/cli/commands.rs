@@ -142,7 +142,6 @@ async fn with_connection<T>(
     // The stop record is read after the work, because the work can stop.
     let result = work(&connection).await;
     let result = stopped(server, connection.oauth_stop(), result);
-    let result = asked(server, &connection, result);
     let authorized = connection.is_authorized();
     connection.close().await;
     let challenge = result
@@ -156,7 +155,6 @@ async fn with_connection<T>(
             let connection = session::open_with_login(context, server, Some(&challenge)).await?;
             let result = work(&connection).await;
             let result = stopped(server, connection.oauth_stop(), result);
-            let result = asked(server, &connection, result);
             connection.close().await;
             result
         }
@@ -166,8 +164,7 @@ async fn with_connection<T>(
 
 // A refresh of the tokens during a request can stop at the address
 // policy. The request then fails with only the text of rmcp, so the stop
-// takes its place. A refused question of the server still comes first,
-// because the result is then not the answer to the request.
+// takes its place.
 fn stopped<T>(
     server: &Server,
     stop: Option<crate::oauth::address::SafetyStop>,
@@ -178,28 +175,6 @@ fn stopped<T>(
             .map_text(|text| session::file_url(server, &text)),
         None => failure,
     })
-}
-
-// Exit 5 when the server asked a question that `ncp` refused: the result
-// is not the answer to the request of the user.
-fn asked<T>(
-    server: &Server,
-    connection: &Connection,
-    result: Result<T, Failure>,
-) -> Result<T, Failure> {
-    if connection.refused_a_question() {
-        let name = server.name.as_str();
-        return Err(Failure::new(
-            Exit::InputRequired,
-            format!(
-                "The server {} asked a question, and ncp cannot ask with no terminal",
-                code(name)
-            ),
-        )
-        .about(name)
-        .hint("To answer the question, run the command in a terminal"));
-    }
-    result
 }
 
 async fn server_show(context: &Context<'_>, word: &str) -> Result<(), Failure> {

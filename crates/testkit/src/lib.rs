@@ -188,8 +188,10 @@ fn elicit_url(request: &CallToolRequestParams, url: &str) -> CallToolResponse {
 }
 
 // A form question as a request of the server, as before 2026-07-28.
+// With the text "continue", an error of the client gives a normal result.
 async fn elicit_legacy(
     context: &RequestContext<RoleServer>,
+    text: &str,
 ) -> Result<CallToolResponse, ErrorData> {
     let params = serde_json::from_value(json!({
         "mode": "form",
@@ -199,14 +201,13 @@ async fn elicit_legacy(
         }, "required": ["name"]}
     }))
     .map_err(|error| ErrorData::internal_error(error.to_string(), None))?;
-    let answer = context
-        .peer
-        .create_elicitation(params)
-        .await
-        .map_err(|error| ErrorData::internal_error(error.to_string(), None))?;
-    Ok(text_result(
-        serde_json::to_string(&answer).unwrap_or_default(),
-    ))
+    match context.peer.create_elicitation(params).await {
+        Ok(answer) => Ok(text_result(
+            serde_json::to_string(&answer).unwrap_or_default(),
+        )),
+        Err(_) if text == "continue" => Ok(text_result("no name")),
+        Err(error) => Err(ErrorData::internal_error(error.to_string(), None)),
+    }
 }
 
 // The error that asks the user to open a page. The text "unsafe" gives a
@@ -545,7 +546,7 @@ impl ServerHandler for Fixture {
             "elicit" => elicit_form(&request),
             "elicit-choice" => Ok(elicit_choice(&request)),
             "elicit-url" => Ok(elicit_url(&request, argument(&arguments, "text"))),
-            "elicit-legacy" => elicit_legacy(&context).await,
+            "elicit-legacy" => elicit_legacy(&context, argument(&arguments, "text")).await,
             "needs-page" => Err(needs_page(argument(&arguments, "text"))),
             "summary" => {
                 let mut result = CallToolResult::success(vec![

@@ -3668,17 +3668,20 @@ fn elicitation_form_can_be_cancelled() {
 }
 
 #[test]
-fn legacy_question_with_no_tty_gets_invalid_params_and_exit_5() {
+fn legacy_question_with_no_tty_gets_invalid_params() {
     let home = Home::new("elicit-legacy-no-tty");
     home.configure(&json!({"fx": stdio("legacy")}));
     let run = home.run(&["tool", "call", "fx", "elicit-legacy", "text=x"]);
-    assert_eq!(run.code(), 5, "{}", run.describe());
+    // The fixture gives the error of the client back as its own error.
+    assert_eq!(run.code(), 3, "{}", run.describe());
+    let error = run.error();
     assert!(
-        run.error()["message"]
-            .as_str()
-            .unwrap()
-            .contains("cannot ask with no terminal")
+        error["causes"][0].as_str().unwrap().contains("-32602"),
+        "{error}"
     );
+    let run = home.run(&["tool", "call", "fx", "elicit-legacy", "text=continue"]);
+    assert_eq!(run.code(), 0, "{}", run.describe());
+    assert_eq!(text_of(&run.stdout()), "no name");
 }
 
 #[test]
