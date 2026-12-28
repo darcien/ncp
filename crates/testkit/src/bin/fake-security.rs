@@ -282,10 +282,13 @@ fn read_items(path: &Path) -> Result<Items, Failed> {
     }
 }
 
+// Renames a whole new file over the old one: the store kills a run at its limit.
 fn write_items(path: &Path, items: &Items) -> Result<(), Failed> {
+    let new = path.with_file_name(format!(".items.json.{}.tmp", std::process::id()));
     serde_json::to_string_pretty(items)
         .map_err(io::Error::other)
-        .and_then(|text| fs::write(path, text))
+        .and_then(|text| fs::write(&new, text))
+        .and_then(|()| fs::rename(&new, path))
         .map_err(Failed::Io)
 }
 

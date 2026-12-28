@@ -163,17 +163,28 @@ fn keeps_a_long_value_in_parts() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+fn make_parts_older(dir: &std::path::Path, age: std::time::Duration) {
+    let head = items(dir)["oauth/a/tokens"].as_str().unwrap().to_string();
+    let generation = head.split(':').nth(1).unwrap();
+    let (time, process) = generation.split_once('-').unwrap();
+    let older = u128::from_str_radix(time, 16).unwrap() - age.as_nanos();
+    let path = dir.join("items.json");
+    let text = fs::read_to_string(&path).unwrap();
+    let aged = text.replace(generation, &format!("{older:x}-{process}"));
+    fs::write(path, aged).unwrap();
+}
+
 #[test]
 fn removes_the_old_parts_after_each_save() {
     let dir = keychain("old-parts");
     // Parts that are older than the limit of a save belong to no save that
     // still runs.
-    let limit = std::time::Duration::from_secs(1);
+    let limit = std::time::Duration::from_secs(30);
+    let older_than_the_limit = limit + std::time::Duration::from_secs(1);
     let store = store(&dir).with_limit(limit);
-    let older_than_the_limit = || std::thread::sleep(limit + std::time::Duration::from_millis(100));
     store.save(&tokens(), &secret(&long_value())).unwrap();
+    make_parts_older(&dir, older_than_the_limit);
     let first: Vec<String> = items(&dir).keys().cloned().collect();
-    older_than_the_limit();
     store.save(&tokens(), &secret(&long_value())).unwrap();
     let second: Vec<String> = items(&dir).keys().cloned().collect();
     assert_eq!(first.len(), second.len());
@@ -185,7 +196,7 @@ fn removes_the_old_parts_after_each_save() {
         1,
         "only the head stays: {first:?} {second:?}"
     );
-    older_than_the_limit();
+    make_parts_older(&dir, older_than_the_limit);
     store.save(&tokens(), &secret("short")).unwrap();
     assert_eq!(items(&dir).keys().collect::<Vec<_>>(), ["oauth/a/tokens"]);
     assert_eq!(store.load(&tokens()).unwrap(), Some(secret("short")));
