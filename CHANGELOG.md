@@ -4,6 +4,17 @@ All notable changes to `ncp` are in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and `ncp` uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.3 - 2026-12-28
+
+### Fixed
+
+- oauth: Follow the system color scheme on the login page
+- deps: Update url to 2.5.9 for RUSTSEC-2026-0592
+- client: Accept a tool result with no content (#13)
+- deps: Update serde_json to 1.0.157
+- deps: Replace yanked pin-project-lite and serde
+- cli: Show the answer of a server that asks with no terminal
+
 ## 0.2.2 - 2026-11-17
 
 This release corrects RUSTSEC-2026-0457. A hostile server can no longer send
