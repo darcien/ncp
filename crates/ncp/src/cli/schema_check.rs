@@ -1,7 +1,6 @@
 //! The check of tool arguments against the input schema, before the call.
 //!
-//! The check runs with no network and no file access. Thus a `$ref` to
-//! another document does not resolve, and the schema is not usable.
+//! It uses no network and no files, because the server supplies the schema.
 
 use crate::text::chain_text;
 use rmcp::model::JsonObject;
