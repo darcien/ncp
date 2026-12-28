@@ -27,8 +27,7 @@ const SECRET: &str = "NCP_LIVE_CHECK";
 // The `ncp` binary of the `ncp` package: the native store and the real
 // browser. `mise run live` builds it before the tests.
 fn ncp() -> PathBuf {
-    let dir = std::env::current_exe().unwrap();
-    let path = dir.parent().unwrap().parent().unwrap().join("ncp");
+    let path = Path::new(FIXTURE).with_file_name("ncp");
     assert!(path.is_file(), "no {}: run `mise run live`", path.display());
     path
 }
