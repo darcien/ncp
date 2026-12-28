@@ -11,8 +11,8 @@ importers:
   harness/conformance:
     dependencies:
       '@modelcontextprotocol/conformance':
-        specifier: 0.2.0-alpha.12
-        version: 0.2.0-alpha.12
+        specifier: 0.2.0
+        version: 0.2.0
 
   harness/interop:
     dependencies:
@@ -28,8 +28,8 @@ packages:
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@modelcontextprotocol/conformance@0.2.0-alpha.12':
-    resolution: {integrity: sha512-eXtZFgmtZiU5SsvXty+RGXGnyIqEVm3GLU/HZmg1wMjtKOocPZZgD9HQKd30oJhio5UB0wFJmsc6r8u48Q+EYA==}
+  '@modelcontextprotocol/conformance@0.2.0':
+    resolution: {integrity: sha512-Z9uY8+/QmyzxQ48gC5dof0gsg3GVwbyOVF2AHe2GmHFzFLaRpz926sPqRkhjAJ9V6rMkqn76U/cnhgHSFKeXGg==}
     hasBin: true
 
   '@modelcontextprotocol/sdk@1.32.2':
@@ -526,7 +526,7 @@ snapshots:
     dependencies:
       hono: 4.13.19
 
-  '@modelcontextprotocol/conformance@0.2.0-alpha.12':
+  '@modelcontextprotocol/conformance@0.2.0':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       '@octokit/rest': 22.0.1
